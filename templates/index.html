@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Face Emotion Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .subtitle {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .main-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .video-container {
+            flex: 2;
+            min-width: 250px;
+            position: relative;
+        }
+        
+        video {
+            width: 100%;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            background: #000;
+        }
+        
+        .controls-panel {
+            flex: 1;
+            min-width: 180px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .emotion-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .current-emotion {
+            font-size: 48px;
+        }
+        
+        .emotion-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .confidence {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .face-count {
+            background: #007bff;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            flex: 1;
+        }
+        
+        #startBtn {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        #stopBtn {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        #captureBtn {
+            background-color: #17a2b8;
+            color: white;
+            width: 100%;
+        }
+        
+        .emotions-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .emotion-item {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .status-bar {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 13px;
+            text-align: center;
+            border-left: 4px solid #007bff;
+        }
+        
+        .footer {
+            text-align: center;
+            font-size: 10px;
+            color: #999;
+            margin-top: 15px;
+        }
+        
+        .avatar-container {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        #avatar {
+            font-size: 60px;
+            transition: all 0.3s ease;
+        }
+        
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>😊 Face Emotion Detector</h1>
+        <div class="subtitle">Detects: Happy, Sad/Crying, Angry, Surprised, Fearful, Disgusted, Neutral</div>
+        
+        <div class="main-row">
+            <div class="video-container">
+                <video id="video" autoplay playsinline muted width="640" height="480"></video>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="emotion-card">
+                    <div class="current-emotion" id="currentEmoji">😐</div>
+                    <div class="emotion-name" id="currentEmotion">Neutral</div>
+                    <div class="confidence" id="confidenceLevel">Confidence: 0%</div>
+                    <div class="face-count" id="faceCount">👤 0 face(s)</div>
+                </div>
+                
+                <div class="avatar-container">
+                    <div id="avatar">😐</div>
+                    <div style="font-size: 10px; color: #666;">Mood Avatar</div>
+                </div>
+                
+                <div class="button-group">
+                    <button id="startBtn">🎥 Start</button>
+                    <button id="stopBtn" style="display:none;">⏹️ Stop</button>
+                </div>
+                <button id="captureBtn">📸 Screenshot</button>
+                
+                <div class="emotions-grid">
+                    <div class="emotion-item"><span>😊 Happy</span><span id="happyVal">0%</span></div>
+                    <div class="emotion-item"><span>😢 Sad</span><span id="sadVal">0%</span></div>
+                    <div class="emotion-item"><span>😠 Angry</span><span id="angryVal">0%</span></div>
+                    <div class="emotion-item"><span>😲 Surprised</span><span id="surprisedVal">0%</span></div>
+                    <div class="emotion-item"><span>😨 Fearful</span><span id="fearfulVal">0%</span></div>
+                    <div class="emotion-item"><span>😖 Disgusted</span><span id="disgustedVal">0%</span></div>
+                    <div class="emotion-item"><span>😐 Neutral</span><span id="neutralVal">0%</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-bar" id="status">
+            💡 Click "Start" to begin
+        </div>
+        <div class="footer">
+            Tip: Make different faces | Sad face = 😢 Crying/Sad detection
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script>
+        // Get elements
+        const video = document.getElementById('video');
+        const statusDiv = document.getElementById('status');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        
+        const currentEmojiSpan = document.getElementById('currentEmoji');
+        const currentEmotionSpan = document.getElementById('currentEmotion');
+        const confidenceSpan = document.getElementById('confidenceLevel');
+        const faceCountSpan = document.getElementById('faceCount');
+        const avatarElement = document.getElementById('avatar');
+        
+        // Variables
+        let currentStream = null;
+        let detectionInterval = null;
+        let canvas = null;
+        
+        // Emotion mapping
+        const emotionMap = {
+            happy: '😊',
+            sad: '😢',
+            angry: '😠',
+            surprised: '😲',
+            fearful: '😨',
+            disgusted: '😖',
+            neutral: '😐'
+        };
+        
+        const emotionNames = {
+            happy: 'Happy',
+            sad: 'Crying / Sad',
+            angry: 'Angry',
+            surprised: 'Surprised',
+            fearful: 'Fearful',
+            disgusted: 'Disgusted',
+            neutral: 'Neutral'
+        };
+        
+        // Start camera and detection
+        async function startCamera() {
+            statusDiv.innerHTML = '📷 Requesting camera...';
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                currentStream = stream;
+                video.srcObject = stream;
+                
+                statusDiv.innerHTML = '✅ Camera ready. Loading AI...';
+                startBtn.style.display = 'none';
+                stopBtn.style.display = 'inline-block';
+                
+                await loadModels();
+                
+            } catch(err) {
+                statusDiv.innerHTML = '❌ Camera error: ' + err.message;
+            }
+        }
+        
+        // Load AI models
+        async function loadModels() {
+            statusDiv.innerHTML = '🔄 Loading AI models (10-20 seconds first time)...';
+            
+            try {
+                await faceapi.nets.tinyFaceDetector.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models');
+                await faceapi.nets.faceLandmark68Net.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models');
+                await faceapi.nets.faceExpressionNet.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models');
+                
+                statusDiv.innerHTML = '✅ AI ready! Starting detection...';
+                startDetection();
+                
+            } catch(err) {
+                statusDiv.innerHTML = '❌ AI error: ' + err.message;
+            }
+        }
+        
+        // Start face detection
+        function startDetection() {
+            // Create canvas for drawing
+            canvas = faceapi.createCanvasFromMedia(video);
+            video.parentElement.appendChild(canvas);
+            
+            const displaySize = { width: video.width, height: video.height };
+            faceapi.matchDimensions(canvas, displaySize);
+            
+            detectionInterval = setInterval(async () => {
+                if (!video.srcObject) return;
+                
+                const detections = await faceapi.detectAllFaces(
+                    video, 
+                    new faceapi.TinyFaceDetectorOptions()
+                ).withFaceLandmarks().withFaceExpressions();
+                
+                const resized = faceapi.resizeResults(detections, displaySize);
+                
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                if (detections.length > 0) {
+                    // Draw face box and landmarks
+                    faceapi.draw.drawDetections(canvas, resized);
+                    faceapi.draw.drawFaceLandmarks(canvas, resized);
+                    
+                    // Get emotions
+                    const expressions = detections[0].expressions;
+                    let topEmotion = 'neutral';
+                    let topScore = 0;
+                    
+                    // Update percentages
+                    for (const [emotion, score] of Object.entries(expressions)) {
+                        const percent = Math.round(score * 100);
+                        const span = document.getElementById(emotion + 'Val');
+                        if (span) span.innerText = percent + '%';
+                        
+                        if (score > topScore) {
+                            topScore = score;
+                            topEmotion = emotion;
+                        }
+                    }
+                    
+                    // Update UI
+                    currentEmojiSpan.innerText = emotionMap[topEmotion] || '😐';
+                    currentEmotionSpan.innerText = emotionNames[topEmotion] || 'Neutral';
+                    confidenceSpan.innerText = `Confidence: ${Math.round(topScore * 100)}%`;
+                    faceCountSpan.innerText = `👤 ${detections.length} face(s)`;
+                    
+                    // Update avatar
+                    avatarElement.innerText = emotionMap[topEmotion] || '😐';
+                    avatarElement.style.transform = 'scale(1.2)';
+                    setTimeout(() => { avatarElement.style.transform = 'scale(1)'; }, 200);
+                    
+                    statusDiv.innerHTML = `🎯 Detected ${detections.length} face(s)`;
+                    statusDiv.style.borderLeftColor = '#28a745';
+                } else {
+                    statusDiv.innerHTML = '🎯 No face detected';
+                    statusDiv.style.borderLeftColor = '#ffc107';
+                }
+            }, 100);
+        }
+        
+        // Stop camera
+        function stopCamera() {
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+                detectionInterval = null;
+            }
+            
+            if (canvas) {
+                canvas.remove();
+                canvas = null;
+            }
+            
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+                video.srcObject = null;
+            }
+            
+            statusDiv.innerHTML = '⏹️ Camera stopped. Click Start to begin.';
+            statusDiv.style.borderLeftColor = '#6c757d';
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+            
+            // Reset UI
+            currentEmojiSpan.innerText = '😐';
+            currentEmotionSpan.innerText = 'Not started';
+            confidenceSpan.innerText = 'Confidence: 0%';
+            faceCountSpan.innerText = '👤 0 face(s)';
+            avatarElement.innerText = '😐';
+        }
+        
+        // Screenshot
+        captureBtn.addEventListener('click', () => {
+            if (!video.srcObject) {
+                statusDiv.innerHTML = '⚠️ Start camera first!';
+                return;
+            }
+            
+            const captureCanvas = document.createElement('canvas');
+            captureCanvas.width = video.videoWidth;
+            captureCanvas.height = video.videoHeight;
+            captureCanvas.getContext('2d').drawImage(video, 0, 0);
+            
+            const link = document.createElement('a');
+            link.download = `face-${Date.now()}.png`;
+            link.href = captureCanvas.toDataURL();
+            link.click();
+            
+            statusDiv.innerHTML = '📸 Screenshot saved!';
+        });
+        
+        // Button events
+        startBtn.addEventListener('click', startCamera);
+        stopBtn.addEventListener('click', stopCamera);
+    </script>
+</body>
+</html>
